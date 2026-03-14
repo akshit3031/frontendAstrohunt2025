@@ -15,9 +15,9 @@ export default function Levels() {
    
     useEffect(() => {
         fetchLevels();
-        return(
-            setLevels([])
-        )
+        // return(
+        //     setLevels([])
+        // )
     }, []);
 
     const fetchLevels = async () => {
@@ -34,13 +34,20 @@ export default function Levels() {
             }
             console.log("LEVELS: ", response.data);
 
-            response.data.levels.forEach(level => {
-                setLevels(prevLevels => [...prevLevels, {
-                    mongoLevelId: level._id,
-                    id: level.level,
-                    questionCount: level.questions.length
-                }]);
-            });
+            // response.data.levels.forEach(level => {
+            //     setLevels(prevLevels => [...prevLevels, {
+            //         mongoLevelId: level._id,
+            //         id: level.level,
+            //         questionCount: level.questions.length
+            //     }]);
+            // });
+            const formattedLevels = response.data.levels.map(level => ({
+    mongoLevelId: level._id,
+    id: level.level,
+    questionCount: level.questions.length
+}));
+
+setLevels(formattedLevels);
 
             // setLevels(response.data);
         } catch (error) {
@@ -79,7 +86,6 @@ export default function Levels() {
                     Add New Level
                 </button>
             </div>
-            <h1 className="text-white text-2xl font-bold mb-4">Levels</h1>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
                 {levels.map((level) => (
                     <div
