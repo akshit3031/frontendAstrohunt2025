@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Card } from '../../components/ui/card';
-import { FETCH_LEVEL_STATS,FETCH_LEADERBOARD } from '../../constants';
+import { FETCH_LEVEL_STATS,FETCH_LEADERBOARD,FETCH_STUCK_TEAMS } from '../../constants';
 import QuestionStats from './QuestionStats';
 import { Trophy,ArrowLeft } from 'lucide-react';
 export function LevelStats() {
@@ -11,6 +11,10 @@ export function LevelStats() {
   const [selectedLevelData, setSelectedLevelData] = useState(null);
   const [leaderboard, setLeaderboard] = useState([]);
   const [leaderboardLoading, setLeaderboardLoading] = useState(true);
+
+
+  const [stuckTeams, setStuckTeams] = useState([]);
+const [stuckLoading, setStuckLoading] = useState(true);
 
   const SET_TIMER_FOR_REFRESHING_STATS = 300000;
   const SET_TIMER_FOR_REFRESHING_LEADERBOARD = 600000;
@@ -49,11 +53,32 @@ export function LevelStats() {
     }
   };
 
+  const fetchStuckTeams = async () => {
+  try {
+    setStuckLoading(true);
+
+    const response = await axios.get(FETCH_STUCK_TEAMS, {
+      withCredentials: true
+    });
+
+    if (response.data.success) {
+      setStuckTeams(response.data.stuckTeams || []);
+    }
+
+  } catch (error) {
+    console.error("Error fetching stuck teams:", error);
+    setStuckTeams([]);
+  } finally {
+    setStuckLoading(false);
+  }
+};
+
   useEffect(() => {
     const fetchInitialData = async () => {
       await Promise.all([
           fetchStats(),
-          fetchLeaderboard()
+          fetchLeaderboard(),
+           fetchStuckTeams()
       ]);
   };
 
@@ -62,10 +87,12 @@ export function LevelStats() {
   // Set up intervals for both fetches
   const statsInterval = setInterval(fetchStats, SET_TIMER_FOR_REFRESHING_STATS);
   const leaderboardInterval = setInterval(fetchLeaderboard, SET_TIMER_FOR_REFRESHING_LEADERBOARD); // Update leaderboard every minute
+  const stuckInterval = setInterval(fetchStuckTeams, 10000);
 
   return () => {
     clearInterval(statsInterval);
     clearInterval(leaderboardInterval);
+    clearInterval(stuckInterval);
 };
 
     
@@ -134,6 +161,43 @@ export function LevelStats() {
               <div className="text-center text-white py-4">No teams found</div>
             )}
           </Card>
+          <Card className="backdrop-blur-xl bg-black/30 border-white/10 p-6">
+  <h2 className="text-xl font-bold text-white mb-6">
+    ⚠ Teams Stuck on Levels
+  </h2>
+
+  {stuckLoading ? (
+    <div className="text-white text-center py-4">
+      Checking teams...
+    </div>
+  ) : stuckTeams.length > 0 ? (
+    <div className="space-y-3">
+      {stuckTeams.map((team, index) => (
+        <div
+          key={index}
+          className="flex justify-between items-center bg-red-500/20 p-3 rounded-lg"
+        >
+          <div>
+            <p className="text-white font-semibold">
+              {team.teamName}
+            </p>
+            <p className="text-gray-400 text-sm">
+              Level {team.level}
+            </p>
+          </div>
+
+          <span className="text-red-400 font-bold">
+            {team.minutesStuck} min
+          </span>
+        </div>
+      ))}
+    </div>
+  ) : (
+    <div className="text-gray-400 text-center">
+      No teams stuck currently 🚀
+    </div>
+  )}
+</Card>
           <h2 className="text-2xl font-bold text-white">Level Statistics</h2>
       {loading ? (
         <div className="text-white">Loading...</div>
